@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill-Swap: Barter Network Prototype</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+        
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #fbfbfb; color: #111; }
+        .tab-content { display: none; animation: slideUp 0.4s ease-out; }
+        .tab-content.active { display: block; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .chart-container { position: relative; width: 100%; height: 300px; }
+        .match-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border: 1px solid #f1f1f1; }
+        .match-card:hover { transform: translateY(-8px); box-shadow: 0 20px 25px -5px rgba(0,0,0,0.05); border-color: #fbbf24; }
+
+        #login-modal { display: none; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); z-index: 100; }
+        #login-modal.active { display: flex; }
+        
+        .nav-item { transition: all 0.2s; }
+        .nav-item.active { background: rgba(255,255,255,0.1); color: #fbbf24; border-left: 4px solid #fbbf24; }
+        
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .pulse-emerald { animation: pulseE 2s infinite; }
+        @keyframes pulseE { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row">
+
+    <div id="login-modal" class="fixed inset-0 items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in duration-300">
+            <div class="bg-black p-10 text-center text-white relative">
+                <button onclick="toggleModal()" class="absolute top-6 right-6 text-gray-500 hover:text-white transition-colors text-2xl">&times;</button>
+                <div class="text-amber-500 text-5xl mb-4 font-black">&#8644;</div>
+                <h2 class="text-2xl font-bold">User Authentication</h2>
+                <p class="text-gray-400 text-sm mt-1">Skill-Swap Network Access</p>
+            </div>
+            <form class="p-10 space-y-5" onsubmit="handleLogin(event)">
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-gray-400 uppercase ml-1">Registration ID</label>
+                    <input type="text" id="reg-id" required placeholder="e.g., 24BAI1549" class="w-full p-4 bg-gray-50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-gray-400 uppercase ml-1">Password</label>
+                    <input type="password" required placeholder="••••••••" class="w-full p-4 bg-gray-50 border border-gray-100 rounded-2xl focus:ring-2 focus:ring-amber-500 outline-none">
+                </div>
+                <button type="submit" class="w-full bg-black text-amber-500 py-4 rounded-2xl font-bold text-lg hover:bg-gray-900 transition-all shadow-xl active:scale-95">Verify & Enter</button>
+            </form>
+        </div>
+    </div>
+
+    <nav class="bg-black text-white w-full md:w-72 md:min-h-screen flex flex-col sticky top-0 md:fixed z-50 shadow-2xl">
+        <div class="p-8 text-2xl font-black tracking-tighter text-amber-500 flex items-center gap-2">
+            <span class="bg-amber-500 text-black px-2 rounded-lg">S</span> SkillSwap
+        </div>
+        
+        <div class="flex flex-row md:flex-col px-4 gap-1 overflow-x-auto scrollbar-hide">
+            <button onclick="switchTab('dashboard')" id="btn-dashboard" class="nav-item active w-full text-left px-5 py-4 rounded-xl font-bold">📊 Dashboard</button>
+            <button onclick="switchTab('discover')" id="btn-discover" class="nav-item w-full text-left px-5 py-4 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-all">🔍 Discover</button>
+            <button onclick="switchTab('messages')" id="btn-messages" class="nav-item w-full text-left px-5 py-4 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-all relative">
+                💬 Messages
+                <span class="absolute right-5 w-2 h-2 bg-emerald-500 rounded-full pulse-emerald"></span>
+            </button>
+            <button onclick="switchTab('developer')" id="btn-developer" class="nav-item w-full text-left px-5 py-4 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-all">🛠️ Dev & Hosting</button>
+            
+            <button onclick="switchTab('meeting')" id="btn-meeting" class="nav-item w-full text-left px-5 py-4 rounded-xl text-emerald-400 font-bold border border-emerald-900/30 hover:bg-emerald-900/40 transition-all">🎥 Host Meeting</button>
+        </div>
+
+        <div class="mt-auto p-6 border-t border-white/5 hidden md:block">
+            <div onclick="toggleModal()" class="group flex items-center gap-4 p-3 rounded-2xl cursor-pointer hover:bg-white/5 transition-all border border-transparent hover:border-white/10">
+                <div id="u-avatar" class="w-12 h-12 rounded-2xl bg-amber-500 text-black flex items-center justify-center font-black text-xl group-hover:rotate-6 transition-transform">G</div>
+                <div class="flex-1 overflow-hidden">
+                    <p id="u-name" class="font-bold text-sm truncate">Guest User</p>
+                    <p id="u-sub" class="text-gray-500 text-xs italic truncate">Click to authenticate</p>
+                </div>
+                <div class="text-gray-700 group-hover:text-amber-500">🔒</div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="flex-1 md:ml-72 p-6 md:p-10">
+        
+        <section id="dashboard" class="tab-content active">
+            <h1 class="text-4xl font-black mb-10 tracking-tight">Network Insights</h1>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100">
+                    <p class="text-gray-400 font-bold text-xs uppercase tracking-widest">Active Swappers</p>
+                    <h2 class="text-4xl font-black mt-2">1,402</h2>
+                    <p class="text-emerald-500 text-xs font-bold mt-2">↑ 8% from yesterday</p>
+                </div>
+                <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100">
+                    <p class="text-gray-400 font-bold text-xs uppercase tracking-widest">Trades Completed</p>
+                    <h2 class="text-4xl font-black mt-2">9,120</h2>
+                    <p class="text-emerald-500 text-xs font-bold mt-2">↑ 21 since midnight</p>
+                </div>
+                <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100">
+                    <p class="text-gray-400 font-bold text-xs uppercase tracking-widest">Top Demand</p>
+                    <h2 class="text-4xl font-black mt-2 text-amber-500">Guitar</h2>
+                    <p class="text-gray-400 text-xs font-bold mt-2">Followed by React JS</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100">
+                    <h3 class="font-bold mb-6 flex items-center gap-2"><span class="w-1.5 h-6 bg-amber-500 rounded-full"></span> Popular Skills</h3>
+                    <div class="chart-container"><canvas id="barChart"></canvas></div>
+                </div>
+                <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100">
+                    <h3 class="font-bold mb-6 flex items-center gap-2"><span class="w-1.5 h-6 bg-emerald-500 rounded-full"></span> Swapper Growth</h3>
+                    <div class="chart-container"><canvas id="lineChart"></canvas></div>
+                </div>
+            </div>
+        </section>
+
+        <section id="discover" class="tab-content">
+            <h1 class="text-4xl font-black mb-8 tracking-tight">Discover Experts</h1>
+            <div class="bg-white p-4 rounded-2xl border mb-10 flex flex-col md:flex-row gap-4 items-center shadow-sm">
+                <div class="px-4 py-2 bg-gray-50 rounded-xl font-bold text-gray-500 text-xs uppercase">Filter Expertise:</div>
+                <select id="grid-filter" class="flex-1 bg-transparent p-3 font-bold focus:outline-none" onchange="renderGrid()">
+                    <option value="all">View All Profiles</option>
+                    <option value="Guitar">Guitar Mentors</option>
+                    <option value="React">React Developers</option>
+                    <option value="Spanish">Spanish Speakers</option>
+                </select>
+                <button onclick="renderGrid()" class="bg-black text-amber-500 px-10 py-3 rounded-xl font-black hover:bg-gray-800 transition-all">Search</button>
+            </div>
+            <div id="match-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+        </section>
+
+        <section id="messages" class="tab-content">
+            <h1 class="text-4xl font-black mb-10 tracking-tight">Negotiation Hub</h1>
+            <div class="bg-white rounded-[2.5rem] border border-gray-100 h-[600px] overflow-hidden flex flex-col md:flex-row shadow-2xl">
+                <div class="w-full md:w-80 bg-gray-50/50 border-r flex flex-col">
+                    <div class="p-6 font-black text-gray-400 text-xs uppercase tracking-widest border-b">Active Proposals</div>
+                    <div class="p-6 bg-amber-50 border-l-4 border-amber-500 cursor-pointer">
+                        <h4 class="font-bold">Sarah Jenkins</h4>
+                        <p class="text-xs text-gray-500 mt-1 truncate">Offer: Guitar vs Your: React</p>
+                    </div>
+                </div>
+                <div class="flex-1 flex flex-col">
+                    <div id="chat-win" class="flex-1 p-8 overflow-y-auto space-y-4 bg-gray-50/20">
+                        <div class="flex flex-col items-start"><div class="bg-white border p-4 rounded-2xl rounded-tl-none shadow-sm max-w-sm text-sm">Hey Kartik! Ready for our swap? I'll teach you the major chords if you explain React Hooks to me.</div></div>
+                    </div>
+                    <div class="p-6 bg-white border-t flex gap-3">
+                        <input type="text" id="chat-input" class="flex-1 bg-gray-50 p-4 rounded-2xl border-none outline-none focus:ring-1 focus:ring-amber-500" placeholder="Discuss swap terms..." onkeypress="if(event.key==='Enter')sendMsg()">
+                        <button onclick="sendMsg()" class="bg-amber-500 text-black px-8 py-4 rounded-2xl font-black transition-all active:scale-95">Send</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="meeting" class="tab-content">
+            <h1 class="text-4xl font-black mb-10 tracking-tight text-emerald-600">Host Meeting</h1>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 aspect-video bg-black rounded-[3rem] shadow-2xl relative border-8 border-gray-900 flex flex-col items-center justify-center overflow-hidden">
+                    <div id="stream-area" class="text-center group cursor-pointer">
+                        <div class="w-20 h-20 bg-gray-800 rounded-full flex items-center justify-center text-3xl mx-auto mb-6 group-hover:scale-110 group-hover:bg-amber-500 transition-all duration-500 pulse-emerald">🎥</div>
+                        <h2 class="text-white text-xl font-bold">Waiting to connect...</h2>
+                        <p class="text-gray-500 mt-2 max-w-xs mx-auto">Launch your barter session with Sarah Jenkins.</p>
+                        <button onclick="startMeeting()" class="mt-8 bg-emerald-500 text-black px-12 py-4 rounded-2xl font-black hover:bg-emerald-400 shadow-xl transition-all active:scale-95">Start Broadcast</button>
+                    </div>
+                    <div class="absolute bottom-8 flex gap-4 bg-gray-800/80 backdrop-blur-xl p-4 rounded-full border border-gray-700 shadow-2xl">
+                        <button class="w-12 h-12 rounded-full bg-gray-700 hover:bg-gray-600 flex items-center justify-center">🎤</button>
+                        <button class="w-12 h-12 rounded-full bg-gray-700 hover:bg-gray-600 flex items-center justify-center">📹</button>
+                        <button class="w-12 h-12 rounded-full bg-gray-700 hover:bg-gray-600 flex items-center justify-center">🖥️</button>
+                        <button class="w-12 h-12 rounded-full bg-red-600 hover:bg-red-500 flex items-center justify-center">📞</button>
+                    </div>
+                </div>
+                <div class="space-y-6">
+                    <div class="bg-white p-8 rounded-[2.5rem] border border-gray-100 shadow-sm">
+                        <h3 class="font-bold text-lg mb-4 text-gray-800">Session Partner</h3>
+                        <div class="flex items-center gap-4 p-4 bg-stone-50 rounded-2xl">
+                            <div class="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center text-2xl">🎸</div>
+                            <div>
+                                <p class="font-black text-gray-900">Sarah Jenkins</p>
+                                <p class="text-xs text-gray-500">Mentoring you: Guitar</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-black p-8 rounded-[2.5rem] text-white shadow-xl h-64 flex flex-col">
+                        <h3 class="font-bold text-amber-500 mb-4 uppercase text-xs tracking-widest">Swap Notes</h3>
+                        <textarea class="w-full flex-1 bg-gray-900 border-none rounded-xl p-4 text-sm focus:ring-1 focus:ring-amber-500 resize-none" placeholder="Jot down chords or concepts discussed..."></textarea>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="developer" class="tab-content">
+            <h1 class="text-4xl font-black mb-10 tracking-tight">System Infrastructure</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div class="bg-black text-emerald-400 p-8 rounded-[2.5rem] font-mono text-sm overflow-x-auto shadow-2xl border-4 border-gray-900">
+                    <p class="text-amber-500 font-sans font-bold mb-4 border-b border-gray-800 pb-2">📂 Folder Hierarchy</p>
+                    <div>├── /frontend (React)</div>
+                    <div class="pl-4">├── /src/components</div>
+                    <div class="pl-4 text-gray-600">└── /src/services (api.js, socket.js)</div>
+                    <div>├── /backend (Node.js/Express)</div>
+                    <div class="pl-4">├── /sockets (chat.js)</div>
+                    <div class="pl-4 text-gray-600">└── server.js</div>
+                </div>
+                <div class="bg-white p-8 rounded-[2.5rem] border shadow-sm">
+                    <h3 class="font-black text-lg mb-4">Cloud Deployment</h3>
+                    <div class="space-y-4">
+                        <div class="flex gap-4 p-4 bg-gray-50 rounded-2xl">
+                            <span class="font-bold text-amber-500">01</span>
+                            <div><p class="font-bold text-sm">Vercel</p><p class="text-xs text-gray-500">Hosts static React frontend with SSL.</p></div>
+                        </div>
+                        <div class="flex gap-4 p-4 bg-gray-50 rounded-2xl">
+                            <span class="font-bold text-amber-500">02</span>
+                            <div><p class="font-bold text-sm">Render</p><p class="text-xs text-gray-500">Deploys backend Node server + WebSockets.</p></div>
+                        </div>
+                        <div class="flex gap-4 p-4 bg-gray-50 rounded-2xl">
+                            <span class="font-bold text-amber-500">03</span>
+                            <div><p class="font-bold text-sm">MongoDB Atlas</p><p class="text-xs text-gray-500">Cloud NoSQL Database cluster.</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const experts = [
+            { id: 1, name: "Sarah Jenkins", teach: "Guitar", want: "React", icon: "🎸", col: "bg-red-50" },
+            { id: 2, name: "Mike Chen", teach: "Python", want: "Spanish", icon: "🐍", col: "bg-blue-50" },
+            { id: 3, name: "Elena Rod", teach: "Spanish", want: "Cooking", icon: "🥘", col: "bg-emerald-50" },
+            { id: 4, name: "David Kim", teach: "UX Design", want: "React", icon: "🎨", col: "bg-amber-50" }
+        ];
+
+        function switchTab(id) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.getElementById('btn-' + id).classList.add('active');
+            if(id === 'discover') renderGrid();
+        }
+
+        // REQUIREMENT 1 LOGIC
+        function toggleModal() { document.getElementById('login-modal').classList.toggle('active'); }
+        function handleLogin(e) {
+            e.preventDefault();
+            const rid = document.getElementById('reg-id').value || "24BAI1549";
+            document.getElementById('u-name').innerText = "Kartik Yadav";
+            document.getElementById('u-reg').innerText = "Reg No: " + rid;
+            document.getElementById('u-avatar').innerText = "K";
+            document.getElementById('u-avatar').classList.replace('bg-amber-500', 'bg-emerald-500');
+            toggleModal();
+        }
+
+        function renderGrid() {
+            const val = document.getElementById('grid-filter').value;
+            const grid = document.getElementById('match-grid');
+            grid.innerHTML = experts.filter(u => val === 'all' || u.teach === val).map(u => `
+                <div class="bg-white p-8 rounded-[2rem] border match-card flex flex-col">
+                    <div class="w-16 h-16 ${u.col} rounded-2xl flex items-center justify-center text-3xl mb-6">${u.icon}</div>
+                    <h4 class="font-black text-xl">${u.name}</h4>
+                    <p class="text-sm text-gray-500 mb-6">Teaches: ${u.teach} | Wants: ${u.want}</p>
+                    <button class="w-full py-4 bg-black text-white rounded-2xl font-bold mt-auto hover:bg-amber-500 hover:text-black">Request Swap</button>
+                </div>
+            `).join('');
+        }
+
+        function sendMsg() {
+            const inp = document.getElementById('chat-input');
+            if(!inp.value.trim()) return;
+            const win = document.getElementById('chat-win');
+            win.innerHTML += `<div class="flex flex-col items-end animate-in slide-in-from-right-2 duration-300"><div class="bg-black text-white p-4 rounded-2xl rounded-tr-none text-sm shadow-xl">${inp.value}</div></div>`;
+            inp.value = '';
+            win.scrollTop = win.scrollHeight;
+        }
+
+        function startMeeting() {
+            const stream = document.getElementById('stream-area');
+            stream.innerHTML = `<div class="text-white text-3xl font-black animate-pulse">Establishing Live P2P Connection...</div><p class="text-emerald-500 mt-4 font-mono text-xs">Matching Node: 24BAI1549 <-> SarahJ_Node</p>`;
+            setTimeout(() => {
+                stream.innerHTML = `<div class="w-full h-full bg-gray-800 flex items-center justify-center text-[12rem] animate-in fade-in zoom-in duration-1000">🎸</div><p class="text-white font-bold mt-4 uppercase tracking-widest text-xs">Live Feed: Sarah's Guitar Studio</p>`;
+            }, 2000);
+        }
+
+        window.onload = () => {
+            const opt = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { display: false }, x: { grid: { display: false } } } };
+            new Chart(document.getElementById('barChart'), { type: 'bar', data: { labels: ['Guitar', 'React', 'Cooking', 'Python'], datasets: [{ data: [65, 59, 80, 81], backgroundColor: '#f59e0b', borderRadius: 10 }] }, options: opt });
+            new Chart(document.getElementById('lineChart'), { type: 'line', data: { labels: ['M', 'T', 'W', 'T', 'F', 'S'], datasets: [{ data: [12, 19, 3, 5, 2, 3], borderColor: '#10b981', tension: 0.4, fill: true, backgroundColor: 'rgba(16,185,129,0.1)' }] }, options: opt });
+        };
+    </script>
+</body>
+</html>
